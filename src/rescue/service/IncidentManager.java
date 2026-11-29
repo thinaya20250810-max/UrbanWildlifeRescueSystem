@@ -146,6 +146,34 @@ public class IncidentManager {
         saveData();
     }
 
+    // ===================== Use case: Update incident status =====================
+
+    /** Allowed changes: Assigned -> In Progress -> Completed. */
+    public synchronized void updateStatus(String incidentId, String newStatus) throws RescueException {
+        RescueIncident incident = findIncident(incidentId);
+        String requested = normaliseIncidentStatus(newStatus);
+        String current = incident.getStatus();
+
+        boolean allowed = (RescueIncident.ASSIGNED.equals(current) && RescueIncident.IN_PROGRESS.equals(requested))
+                || (RescueIncident.IN_PROGRESS.equals(current) && RescueIncident.COMPLETED.equals(requested));
+        if (!allowed) {
+            throw new InvalidStatusException("The status of " + incident.getIncidentId() + " cannot change from "
+                    + current + " to " + newStatus + ".");
+        }
+
+        incident.setStatus(requested);
+        if (RescueIncident.COMPLETED.equals(requested)) {
+            RescueTeam team = incident.getAssignedTeam();
+            if (team != null) {
+                team.removeIncident(incident);
+                if (team.getWorkload() == 0) {
+                    team.setStatus(RescueTeam.AVAILABLE);   // team is available again
+                }
+            }
+        }
+        saveData();
+    }
+
     // ===================== File handling =====================
 
     /** Loads teams and incidents from the CSV files and links them together. */
@@ -250,6 +278,18 @@ public class IncidentManager {
             }
         }
         return 0;
+    }
+
+    private String normaliseIncidentStatus(String status) {
+        if (status != null) {
+            String text = status.trim();
+            if (text.equalsIgnoreCase(RescueIncident.IN_PROGRESS)) {
+                return RescueIncident.IN_PROGRESS;
+            } else if (text.equalsIgnoreCase(RescueIncident.COMPLETED)) {
+                return RescueIncident.COMPLETED;
+            }
+        }
+        return status;
     }
 
     /** Sort order: category (Critical first), then higher score first, then ID. */
