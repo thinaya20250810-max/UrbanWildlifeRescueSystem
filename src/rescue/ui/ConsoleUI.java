@@ -2,6 +2,7 @@ package rescue.ui;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 import rescue.exceptions.FileOperationException;
@@ -14,6 +15,7 @@ import rescue.model.Equipment;
 import rescue.model.RescueCoordinator;
 import rescue.model.RescueIncident;
 import rescue.model.RescueTeam;
+import rescue.service.ConcurrencyDemo;
 import rescue.service.IncidentManager;
 
 /**
@@ -111,6 +113,7 @@ public class ConsoleUI {
             System.out.println("  7. Generate rescue report");
             System.out.println("  8. List all incidents (most urgent first)");
             System.out.println("  9. List all rescue teams");
+            System.out.println(" 10. Run concurrency demo (threads)");
             System.out.println("  0. Back");
             switch (readInt("Choose an option: ")) {
                 case 1:
@@ -139,6 +142,9 @@ public class ConsoleUI {
                     break;
                 case 9:
                     printTeamTable(manager.getAllTeams());
+                    break;
+                case 10:
+                    runConcurrencyDemo();
                     break;
                 case 0:
                     back = true;
@@ -404,6 +410,47 @@ public class ConsoleUI {
             }
         } catch (RescueException e) {
             System.out.println("Problem: " + e.getMessage());
+        }
+    }
+
+    // ===================== concurrency demo =====================
+
+    private void runConcurrencyDemo() {
+        System.out.println();
+        System.out.println("--- Concurrency demo ---");
+        System.out.println("This adds 5 sample reports using 5 threads at the same time.");
+        if (!readYesNo("Continue? (y/n): ")) {
+            return;
+        }
+        ConcurrencyDemo demo = new ConcurrencyDemo(manager);
+
+        System.out.println();
+        System.out.println("a) Processing multiple incoming reports at the same time:");
+        for (String line : demo.processMultipleReports()) {
+            System.out.println("   " + line);
+        }
+
+        System.out.println();
+        System.out.println("b) Calculating the priority of every incident concurrently:");
+        for (String line : demo.assessPrioritiesConcurrently()) {
+            System.out.println("   " + line);
+        }
+        try {
+            manager.saveData();
+        } catch (FileOperationException e) {
+            System.out.println("Could not save: " + e.getMessage());
+        }
+
+        System.out.println();
+        System.out.println("c) Searching teams for all pending incidents at the same time:");
+        Map<String, List<RescueTeam>> results = demo.searchTeamsForPendingIncidents();
+        for (Map.Entry<String, List<RescueTeam>> entry : results.entrySet()) {
+            List<String> ids = new ArrayList<>();
+            for (RescueTeam team : entry.getValue()) {
+                ids.add(team.getTeamId());
+            }
+            System.out.println("   " + entry.getKey() + " -> "
+                    + (ids.isEmpty() ? "no suitable team" : String.join(", ", ids)));
         }
     }
 
