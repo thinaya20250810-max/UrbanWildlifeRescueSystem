@@ -1,5 +1,7 @@
 package rescue.service;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -172,6 +174,53 @@ public class IncidentManager {
             }
         }
         saveData();
+    }
+
+    // ===================== Use case: Generate rescue report =====================
+
+    /** Builds the report of completed and pending incidents, saves it and returns the text. */
+    public synchronized String generateReport() throws RescueException {
+        if (incidents.isEmpty()) {
+            return "No incidents have been reported.";
+        }
+
+        List<RescueIncident> completed = new ArrayList<>();
+        List<RescueIncident> pending = new ArrayList<>();
+        for (RescueIncident incident : getIncidentsByPriority()) {
+            if (incident.isPending()) {
+                pending.add(incident);
+            } else {
+                completed.add(incident);
+            }
+        }
+
+        StringBuilder report = new StringBuilder();
+        String now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        report.append("========== RESCUE REPORT ==========\n");
+        report.append("Generated: ").append(now).append("\n\n");
+        report.append("Total incidents     : ").append(incidents.size()).append("\n");
+        report.append("Completed incidents : ").append(completed.size()).append("\n");
+        report.append("Pending incidents   : ").append(pending.size()).append("\n\n");
+        appendSection(report, "COMPLETED INCIDENTS", completed);
+        appendSection(report, "PENDING INCIDENTS (most urgent first)", pending);
+
+        String text = report.toString();
+        fileManager.saveReport(text);
+        return text;
+    }
+
+    private void appendSection(StringBuilder report, String title, List<RescueIncident> list) {
+        report.append("--- ").append(title).append(" ---\n");
+        if (list.isEmpty()) {
+            report.append("(none)\n");
+        }
+        for (RescueIncident i : list) {
+            String team = i.getAssignedTeamId().isEmpty() ? "no team" : i.getAssignedTeamId();
+            report.append(String.format("%s | %-7s | %-28s | %-8s | %-18s | %s%n",
+                    i.getIncidentId(), i.getAnimal().getAnimalType(), i.getLocation(),
+                    i.getPriorityCategory(), i.getStatus(), team));
+        }
+        report.append("\n");
     }
 
     // ===================== File handling =====================
