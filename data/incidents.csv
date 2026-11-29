@@ -1,0 +1,6 @@
+incidentId,animalType,condition,location,numberOfAnimals,immediateDanger,specialRequirements,reporterContact,priorityScore,priorityCategory,status,assignedTeamId
+INC-0001,bird,injured,Galle Road Colombo 03,1,true,animal carrier,0771234567,89,Critical,Pending Assignment,
+INC-0002,mammal,trapped,Old Railway Bridge Kandy,2,false,animal carrier,0712345678,47,Medium,Assigned,T-03
+INC-0003,reptile,displaced,Temple Garden Nugegoda,1,false,none,0753456789,22,Low,Completed,T-02
+INC-0004,bird,trapped,Rooftop of Majestic City Colombo 04,1,false,climbing equipment;animal carrier,0765551234,44,Medium,Pending Assignment,
+INC-0005,mammal,injured,Baseline Road Colombo 09,3,true,none,0701112233,96,Critical,Pending Assignment,

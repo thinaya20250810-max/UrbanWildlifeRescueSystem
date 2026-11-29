@@ -1,0 +1,6 @@
+teamId,teamMembers,animalCategories,rescueSkills,equipment,status,maxIncidents
+T-01,Nimal Perera;Kasun Silva,bird,bird handling;rooftop rescue,climbing equipment;animal carrier;first aid kit,Available,2
+T-02,Amali Fernando;Ruwan Jayasinghe;Dilani Wickrama,mammal;reptile,mammal handling;reptile handling;trapped animal rescue,animal carrier;catch pole;first aid kit,Available,2
+T-03,Sanjaya Perera;Ishara Gunawardena,mammal;bird,mammal handling;bird handling,animal carrier;first aid kit,Assigned,1
+T-04,Chamari Silva;Tharindu Bandara,reptile,reptile handling;snake catching,catch pole;animal carrier,Available,1
+T-05,Nuwan Rathnayake,mammal,mammal handling;rooftop rescue,climbing equipment;animal carrier,Unavailable,1
