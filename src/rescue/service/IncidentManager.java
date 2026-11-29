@@ -10,8 +10,11 @@ import rescue.exceptions.DuplicateIdException;
 import rescue.exceptions.FileOperationException;
 import rescue.exceptions.InvalidDataException;
 import rescue.exceptions.InvalidPriorityException;
+import rescue.exceptions.InvalidStatusException;
+import rescue.exceptions.MissingEquipmentException;
 import rescue.exceptions.RecordNotFoundException;
 import rescue.exceptions.RescueException;
+import rescue.exceptions.TeamUnavailableException;
 import rescue.model.RescueIncident;
 import rescue.model.RescueTeam;
 
@@ -108,6 +111,39 @@ public class IncidentManager {
 
     public List<RescueTeam> searchAvailableTeams(RescueIncident incident) {
         return teamMatcher.findSuitableTeams(incident);
+    }
+
+    // ===================== Use case: Assign rescue team =====================
+
+    public synchronized void assignTeam(String incidentId, String teamId) throws RescueException {
+        RescueIncident incident = findIncident(incidentId);
+        RescueTeam team = findTeam(teamId);
+
+        if (!RescueIncident.PENDING_ASSIGNMENT.equals(incident.getStatus())) {
+            throw new InvalidStatusException("Incident " + incident.getIncidentId()
+                    + " is " + incident.getStatus() + " and cannot be assigned.");
+        }
+        if (!team.isAvailable() || team.getWorkload() >= team.getMaxIncidents()) {
+            throw new TeamUnavailableException("Team " + team.getTeamId() + " is not available (status: "
+                    + team.getStatus() + ").");
+        }
+        if (!team.canHandle(incident.getAnimal())) {
+            throw new TeamUnavailableException("Team " + team.getTeamId() + " cannot handle "
+                    + incident.getAnimal().getAnimalType() + " incidents.");
+        }
+        for (String item : incident.getRequiredEquipment()) {
+            if (!team.hasEquipment(item)) {
+                throw new MissingEquipmentException("Team " + team.getTeamId()
+                        + " does not have the required equipment: " + item + ".");
+            }
+        }
+
+        // keep both sides of the two-way association consistent
+        incident.setAssignedTeam(team);
+        team.addIncident(incident);
+        incident.setStatus(RescueIncident.ASSIGNED);
+        team.setStatus(RescueTeam.ASSIGNED);
+        saveData();
     }
 
     // ===================== File handling =====================
