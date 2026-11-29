@@ -1,12 +1,19 @@
 package rescue.ui;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
 import rescue.exceptions.FileOperationException;
+import rescue.exceptions.InvalidStatusException;
+import rescue.exceptions.MissingEquipmentException;
 import rescue.exceptions.RecordNotFoundException;
 import rescue.exceptions.RescueException;
+import rescue.exceptions.TeamUnavailableException;
+import rescue.model.Equipment;
+import rescue.model.RescueCoordinator;
 import rescue.model.RescueIncident;
+import rescue.model.RescueTeam;
 import rescue.service.IncidentManager;
 
 /**
@@ -19,9 +26,11 @@ public class ConsoleUI {
 
     private final Scanner scanner = new Scanner(System.in);
     private final IncidentManager manager;
+    private final RescueCoordinator coordinator;
 
     public ConsoleUI(IncidentManager manager) {
         this.manager = manager;
+        this.coordinator = new RescueCoordinator("C-01", "Rescue Coordinator", manager);
     }
 
     // ===================== main menus =====================
@@ -36,17 +45,25 @@ public class ConsoleUI {
                 System.out.println();
                 System.out.println("Who is using the system?");
                 System.out.println("  1. Reporter");
+                System.out.println("  2. Rescue coordinator");
+                System.out.println("  3. Rescue team");
                 System.out.println("  0. Exit");
                 int choice = readInt("Choose an option: ");
                 switch (choice) {
                     case 1:
                         reporterMenu();
                         break;
+                    case 2:
+                        coordinatorMenu();
+                        break;
+                    case 3:
+                        rescueTeamMenu();
+                        break;
                     case 0:
                         running = false;
                         break;
                     default:
-                        System.out.println("Invalid option. Please choose 0 or 1.");
+                        System.out.println("Invalid option. Please choose 0, 1, 2 or 3.");
                 }
             }
         } catch (IllegalStateException e) {
@@ -70,6 +87,82 @@ public class ConsoleUI {
                     break;
                 case 2:
                     viewIncident();
+                    break;
+                case 0:
+                    back = true;
+                    break;
+                default:
+                    System.out.println("Invalid option.");
+            }
+        }
+    }
+
+    private void coordinatorMenu() {
+        boolean back = false;
+        while (!back) {
+            System.out.println();
+            System.out.println("--- Rescue coordinator ---");
+            System.out.println("  1. View incident");
+            System.out.println("  2. Assess incident priority");
+            System.out.println("  3. Search available teams");
+            System.out.println("  4. Assign rescue team");
+            System.out.println("  5. Register rescue team");
+            System.out.println("  6. Update incident status");
+            System.out.println("  7. Generate rescue report");
+            System.out.println("  8. List all incidents (most urgent first)");
+            System.out.println("  9. List all rescue teams");
+            System.out.println("  0. Back");
+            switch (readInt("Choose an option: ")) {
+                case 1:
+                    viewIncident();
+                    break;
+                case 2:
+                    assessIncidentPriority();
+                    break;
+                case 3:
+                    searchAvailableTeams();
+                    break;
+                case 4:
+                    assignRescueTeam();
+                    break;
+                case 5:
+                    registerRescueTeam();
+                    break;
+                case 6:
+                    updateIncidentStatus();
+                    break;
+                case 7:
+                    generateRescueReport();
+                    break;
+                case 8:
+                    printIncidentTable(manager.getIncidentsByPriority());
+                    break;
+                case 9:
+                    printTeamTable(manager.getAllTeams());
+                    break;
+                case 0:
+                    back = true;
+                    break;
+                default:
+                    System.out.println("Invalid option.");
+            }
+        }
+    }
+
+    private void rescueTeamMenu() {
+        boolean back = false;
+        while (!back) {
+            System.out.println();
+            System.out.println("--- Rescue team ---");
+            System.out.println("  1. View incident");
+            System.out.println("  2. Update incident status");
+            System.out.println("  0. Back");
+            switch (readInt("Choose an option: ")) {
+                case 1:
+                    viewIncident();
+                    break;
+                case 2:
+                    updateIncidentStatus();
                     break;
                 case 0:
                     back = true;
@@ -135,6 +228,185 @@ public class ConsoleUI {
         }
     }
 
+    /** Use case 2: Assess incident priority (Rescue coordinator). */
+    private void assessIncidentPriority() {
+        System.out.println();
+        System.out.println("--- Assess incident priority ---");
+        RescueIncident incident = askForIncident("Enter the ID of the incident to assess");
+        if (incident == null) {
+            return;
+        }
+        try {
+            manager.assessPriority(incident);
+            manager.saveData();
+            System.out.println("Priority of " + incident.getIncidentId() + ": "
+                    + incident.getPriorityCategory() + " (score " + incident.getPriorityScore() + ")");
+        } catch (RescueException e) {
+            System.out.println("Priority could not be set: " + e.getMessage());
+        }
+    }
+
+    /** Use case 3: Search available teams (Rescue coordinator). */
+    private void searchAvailableTeams() {
+        System.out.println();
+        System.out.println("--- Search available teams ---");
+        RescueIncident incident = askForPendingIncident();
+        if (incident == null) {
+            return;
+        }
+        List<RescueTeam> suitable = manager.searchAvailableTeams(incident);
+        if (suitable.isEmpty()) {
+            System.out.println("No suitable team was found. Incident " + incident.getIncidentId()
+                    + " stays in Pending Assignment.");
+            return;
+        }
+        System.out.println("Suitable teams for " + incident.getIncidentId() + " (best first):");
+        printTeamTable(suitable);
+    }
+
+    /** Use case 4: Assign rescue team (Rescue coordinator). */
+    private void assignRescueTeam() {
+        System.out.println();
+        System.out.println("--- Assign rescue team ---");
+        RescueIncident incident = askForPendingIncident();
+        if (incident == null) {
+            return;
+        }
+        List<RescueTeam> suitable = manager.searchAvailableTeams(incident);   // included use case
+        if (suitable.isEmpty()) {
+            System.out.println("No suitable team was found. Incident " + incident.getIncidentId()
+                    + " stays in Pending Assignment.");
+            return;
+        }
+        System.out.println("Suitable teams for " + incident.getIncidentId() + " (best first):");
+        printTeamTable(suitable);
+
+        while (true) {
+            int number = readInt("Choose a team number (0 to cancel): ");
+            if (number == 0) {
+                return;
+            }
+            if (number < 1 || number > suitable.size()) {
+                System.out.println("Please choose a number from the list.");
+                continue;
+            }
+            RescueTeam team = suitable.get(number - 1);
+            try {
+                coordinator.assignTeam(incident.getIncidentId(), team.getTeamId());
+                System.out.println("Team " + team.getTeamId() + " has been assigned to incident "
+                        + incident.getIncidentId() + ". Both are now Assigned.");
+                return;
+            } catch (TeamUnavailableException | MissingEquipmentException e) {
+                System.out.println("Problem: " + e.getMessage());
+                suitable = manager.searchAvailableTeams(incident);
+                if (suitable.isEmpty()) {
+                    System.out.println("No other suitable team is available.");
+                    return;
+                }
+                System.out.println("Please choose another team:");
+                printTeamTable(suitable);
+            } catch (FileOperationException e) {
+                System.out.println("The assignment was made but could not be saved: " + e.getMessage());
+                return;
+            } catch (RescueException e) {
+                System.out.println("Problem: " + e.getMessage());
+                return;
+            }
+        }
+    }
+
+    /** Use case 5: Register rescue team (Rescue coordinator). */
+    private void registerRescueTeam() {
+        System.out.println();
+        System.out.println("--- Register rescue team ---");
+        System.out.println("(separate lists with a semicolon, for example: bird; mammal)");
+        while (true) {
+            String id = readLine("Team ID (e.g. T-06): ");
+            List<String> members = splitList(readLine("Team members: "));
+            List<String> categories = splitList(readLine("Animal categories (bird / mammal / reptile): "));
+            List<String> skills = splitList(readLine("Rescue skills (e.g. bird handling; rooftop rescue): "));
+            List<Equipment> equipment = new ArrayList<>();
+            for (String name : splitList(readLine("Equipment (e.g. climbing equipment; animal carrier): "))) {
+                equipment.add(new Equipment(name));
+            }
+            String status = readLine("Current status (Available / Assigned / Unavailable) [Available]: ");
+            if (status.isEmpty()) {
+                status = RescueTeam.AVAILABLE;
+            }
+            int max = readInt("Maximum simultaneous incidents: ");
+
+            try {
+                RescueTeam team = new RescueTeam(id, members, categories, skills, equipment, status, max);
+                coordinator.registerTeam(team);
+                System.out.println("Team " + team.getTeamId() + " has been registered.");
+                return;
+            } catch (FileOperationException e) {
+                System.out.println("The team was registered but could not be saved: " + e.getMessage());
+                return;
+            } catch (RescueException e) {                    // invalid details or duplicate ID
+                System.out.println("Problem: " + e.getMessage());
+                System.out.println("Please enter the team details again.");
+                System.out.println();
+            }
+        }
+    }
+
+    /** Use case 7: Update incident status (Rescue coordinator, Rescue team). */
+    private void updateIncidentStatus() {
+        System.out.println();
+        System.out.println("--- Update incident status ---");
+        RescueIncident incident = askForIncident("Enter the ID of the incident to update");
+        if (incident == null) {
+            return;
+        }
+        System.out.println("Current status of " + incident.getIncidentId() + ": " + incident.getStatus());
+        while (true) {
+            System.out.println("New status:  1. In Progress   2. Completed   0. Cancel");
+            int choice = readInt("Choose an option: ");
+            String newStatus;
+            if (choice == 0) {
+                return;
+            } else if (choice == 1) {
+                newStatus = RescueIncident.IN_PROGRESS;
+            } else if (choice == 2) {
+                newStatus = RescueIncident.COMPLETED;
+            } else {
+                System.out.println("Please choose 0, 1 or 2.");
+                continue;
+            }
+            try {
+                manager.updateStatus(incident.getIncidentId(), newStatus);
+                System.out.println("Status updated: " + incident.getIncidentId() + " is now " + newStatus + ".");
+                if (RescueIncident.COMPLETED.equals(newStatus)) {
+                    System.out.println("The assigned team is available again.");
+                }
+                return;
+            } catch (InvalidStatusException e) {              // change not allowed -> ask again
+                System.out.println("Problem: " + e.getMessage());
+            } catch (FileOperationException e) {
+                System.out.println("The status was updated but could not be saved: " + e.getMessage());
+                return;
+            } catch (RescueException e) {
+                System.out.println("Problem: " + e.getMessage());
+                return;
+            }
+        }
+    }
+
+    /** Use case 8: Generate rescue report (Rescue coordinator). */
+    private void generateRescueReport() {
+        System.out.println();
+        try {
+            String report = coordinator.generateReport();
+            System.out.println(report);
+            if (!report.startsWith("No incidents")) {
+                System.out.println("The report was saved to data/rescue_report.txt");
+            }
+        } catch (RescueException e) {
+            System.out.println("Problem: " + e.getMessage());
+        }
+    }
+
     // ===================== asking for incidents =====================
 
     /** Asks for an incident ID until one is found. Returns null if the user cancels (empty input). */
@@ -152,6 +424,28 @@ public class ConsoleUI {
         }
     }
 
+    /** Shows the incidents waiting for a team and asks the user to choose one. */
+    private RescueIncident askForPendingIncident() {
+        List<RescueIncident> pending = manager.getPendingAssignmentIncidents();
+        if (pending.isEmpty()) {
+            System.out.println("There are no incidents waiting for a team (Pending Assignment).");
+            return null;
+        }
+        System.out.println("Incidents waiting for a team (most urgent first):");
+        printIncidentTable(pending);
+        while (true) {
+            RescueIncident incident = askForIncident("Enter the incident ID");
+            if (incident == null) {
+                return null;
+            }
+            if (RescueIncident.PENDING_ASSIGNMENT.equals(incident.getStatus())) {
+                return incident;
+            }
+            System.out.println("Incident " + incident.getIncidentId() + " is " + incident.getStatus()
+                    + ", not Pending Assignment. Please choose another incident.");
+        }
+    }
+
     // ===================== printing =====================
 
     private void printIncidentTable(List<RescueIncident> list) {
@@ -166,6 +460,25 @@ public class ConsoleUI {
             System.out.println(String.format("%-9s %-8s %-10s %-28s %-10s %-19s %s",
                     i.getIncidentId(), i.getAnimal().getAnimalType(), i.getCondition(),
                     shorten(i.getLocation(), 28), i.getPriorityCategory(), i.getStatus(), team));
+        }
+    }
+
+    private void printTeamTable(List<RescueTeam> list) {
+        if (list.isEmpty()) {
+            System.out.println("(no teams)");
+            return;
+        }
+        System.out.println(String.format("%-4s %-7s %-16s %-12s %-9s %s",
+                "No.", "Team", "Animals", "Status", "Workload", "Equipment"));
+        int number = 1;
+        for (RescueTeam t : list) {
+            List<String> equipment = new ArrayList<>();
+            for (Equipment e : t.getEquipment()) {
+                equipment.add(e.getEquipmentName());
+            }
+            System.out.println(String.format("%-4d %-7s %-16s %-12s %-9s %s",
+                    number++, t.getTeamId(), String.join("/", t.getAnimalCategories()), t.getStatus(),
+                    t.getWorkload() + "/" + t.getMaxIncidents(), String.join(", ", equipment)));
         }
     }
 
@@ -208,4 +521,14 @@ public class ConsoleUI {
         }
     }
 
+    private List<String> splitList(String text) {
+        List<String> items = new ArrayList<>();
+        for (String item : text.replace(",", ";").split(";")) {
+            String trimmed = item.trim();
+            if (!trimmed.isEmpty()) {
+                items.add(trimmed);
+            }
+        }
+        return items;
+    }
 }
