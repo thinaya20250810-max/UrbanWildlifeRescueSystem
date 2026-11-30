@@ -22,16 +22,8 @@ import rescue.model.Equipment;
 import rescue.model.RescueIncident;
 import rescue.model.RescueTeam;
 
-/**
- * Loads and saves everything to CSV / text files.
- *
- * incidents.csv columns:
- *   incidentId,animalType,condition,location,numberOfAnimals,immediateDanger,
- *   specialRequirements,reporterContact,priorityScore,priorityCategory,status,assignedTeamId
- * teams.csv columns:
- *   teamId,teamMembers,animalCategories,rescueSkills,equipment,status,maxIncidents
- * (lists inside one column are separated with a semicolon ";")
- */
+
+// reads and writes the CSV files and the report
 public class FileManager {
 
     private static final String INCIDENT_HEADER = "incidentId,animalType,condition,location,numberOfAnimals,"
@@ -51,15 +43,15 @@ public class FileManager {
         this.teamFile = teamFile;
     }
 
-    // ===================== LOADING =====================
 
-    /** Loads the incidents. A file that does not exist yet means "no incidents". */
+
+    // Loads the incidents. A file that doesn't exist yet means "no incidents"
     public List<RescueIncident> loadIncidents() throws RescueException {
         List<RescueIncident> incidents = new ArrayList<>();
         List<String> lines = readLines(incidentFile);
         Set<String> usedIds = new HashSet<>();
 
-        for (int i = 1; i < lines.size(); i++) {          // line 0 is the header
+        for (int i = 1; i < lines.size(); i++) {
             String line = lines.get(i).trim();
             if (line.isEmpty()) {
                 continue;
@@ -75,7 +67,7 @@ public class FileManager {
             if (id.isEmpty()) {
                 throw new InvalidDataException(where + "the incident ID is missing.");
             }
-            if (!usedIds.add(id.toLowerCase())) {
+            if (!usedIds.add(id.toLowerCase())) {     // repeated ID -> DuplicateIdException
                 throw new DuplicateIdException(where + "duplicate incident ID " + id + ".");
             }
             String category = f[9].trim();
@@ -102,7 +94,8 @@ public class FileManager {
         return incidents;
     }
 
-    /** Loads the rescue teams. A file that does not exist yet means "no teams". */
+
+    // Loads the rescue teams. A file that doesn't exist yet means "no teams"
     public List<RescueTeam> loadTeams() throws RescueException {
         List<RescueTeam> teams = new ArrayList<>();
         List<String> lines = readLines(teamFile);
@@ -142,7 +135,8 @@ public class FileManager {
         return teams;
     }
 
-    // ===================== SAVING =====================
+
+
 
     public void saveIncidents(List<RescueIncident> incidents) throws FileOperationException {
         List<String> lines = new ArrayList<>();
@@ -185,7 +179,7 @@ public class FileManager {
         writeLines(teamFile, lines);
     }
 
-    /** Saves the text of the rescue report next to the incident file. */
+    // Saves the text of the rescue report next to the incident file
     public void saveReport(String reportText) throws FileOperationException {
         List<String> lines = new ArrayList<>();
         for (String line : reportText.split("\\R")) {
@@ -198,8 +192,8 @@ public class FileManager {
         return Paths.get(incidentFile).resolveSibling("rescue_report.txt").toString();
     }
 
-    // ===================== HELPERS =====================
 
+    // HELPERS
     private List<String> readLines(String fileName) throws FileOperationException {
         Path path = Paths.get(fileName);
         if (!Files.exists(path)) {
@@ -245,7 +239,9 @@ public class FileManager {
         return items;
     }
 
-    /** Commas would break the CSV format, so they are replaced by spaces. */
+
+
+    // Commas would break the CSV format, so they're replaced with spaces
     private String safe(String text) {
         return text == null ? "" : text.replace(",", " ");
     }

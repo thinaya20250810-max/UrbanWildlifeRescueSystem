@@ -3,19 +3,9 @@ package rescue.service;
 import rescue.exceptions.InvalidPriorityException;
 import rescue.model.RescueIncident;
 
-/**
- * Works out how urgent an incident is.
- *
- * The score is the sum of three factors:
- *   1. animal condition (plus the animal's urgency weight)   max 35
- *   2. immediate danger                                      max 40
- *   3. number of animals and location / environment risk     max 30
- *
- * The three factors are calculated at the SAME TIME in three threads
- * (this is the fork / join in the "Assess incident priority" activity diagram).
- *
- * Categories: Critical (70+), High (50-69), Medium (30-49), Low (below 30).
- */
+/* Calculates the incident score using three factors simultaneously in separate threads
+and assigns a priority category: Critical, High, Medium or Low */
+
 public class PriorityCalculator {
 
     public static final String CRITICAL = "Critical";
@@ -36,7 +26,8 @@ public class PriorityCalculator {
             "rooftop", "roof", "river", "canal", "drain", "construction"
     };
 
-    /** Calculates the total priority score (the three factors run in parallel threads). */
+    // Calculates the total priority score (the 3 factors run in parallel threads)
+
     public int calculatePriority(RescueIncident incident) throws InvalidPriorityException {
         checkIncident(incident);
 
@@ -44,7 +35,7 @@ public class PriorityCalculator {
         ScoreTask dangerTask = new ScoreTask(incident, FACTOR_DANGER);
         ScoreTask countTask = new ScoreTask(incident, FACTOR_COUNT_AND_LOCATION);
 
-        conditionTask.start();   // fork
+        conditionTask.start();  // fork
         dangerTask.start();
         countTask.start();
 
@@ -59,7 +50,8 @@ public class PriorityCalculator {
         return conditionTask.getResult() + dangerTask.getResult() + countTask.getResult();
     }
 
-    /** Condition points plus the animal's urgency weight (polymorphism: depends on the animal subclass). */
+
+    // Condition points plus the animal's urgency weight (polymorphism: depends on the animal subclass)
     public int scoreCondition(RescueIncident incident) {
         int points;
         switch (incident.getCondition()) {
@@ -72,26 +64,27 @@ public class PriorityCalculator {
             case "displaced":
                 points = 15;
                 break;
-            default:               // abandoned
+            default:
                 points = 10;
                 break;
         }
         return points + incident.getAnimal().getUrgencyWeight();
     }
 
-    /** 40 points when there is immediate danger, otherwise 0. */
+    // 40 points when there is immediate danger, otherwise 0
     public int scoreDanger(RescueIncident incident) {
         return incident.isImmediateDanger() ? 40 : 0;
     }
 
-    /** 4 points per animal (up to 5 animals) plus 10 points for a risky location. */
+    // 4 per animal (max 5) + 10 if risky location
     public int scoreCountAndLocation(RescueIncident incident) {
         int countPoints = Math.min(incident.getNumberOfAnimals(), 5) * 4;
         int locationPoints = isRiskyLocation(incident.getLocation()) ? 10 : 0;
         return countPoints + locationPoints;
     }
 
-    /** Turns a score into Critical, High, Medium or Low. */
+
+    // Turns a score into Critical, High, Medium or Low
     public String getCategory(int score) {
         if (score >= CRITICAL_FROM) {
             return CRITICAL;
@@ -108,7 +101,7 @@ public class PriorityCalculator {
                 || LOW.equals(category) || RescueIncident.NOT_ASSESSED.equals(category);
     }
 
-    /** Position of a category when sorting (0 = most urgent). */
+    // Position of a category when sorting
     public static int categoryRank(String category) {
         if (CRITICAL.equals(category)) {
             return 0;
@@ -144,7 +137,7 @@ public class PriorityCalculator {
         }
     }
 
-    /** One thread that works out ONE of the three score factors. */
+    // One thread that works out ONE of the three score factors
     private class ScoreTask extends Thread {
 
         private final RescueIncident incident;

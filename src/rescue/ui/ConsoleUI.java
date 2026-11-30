@@ -18,12 +18,9 @@ import rescue.model.RescueTeam;
 import rescue.service.ConcurrencyDemo;
 import rescue.service.IncidentManager;
 
-/**
- * Text menu for the system. The menu depends on WHO is using it, exactly like the
- * use case diagram: the Reporter, the Rescue coordinator or the Rescue team.
- * Every use case follows the steps of its activity diagram: invalid input shows
- * a message and the user is asked to enter the details again.
- */
+
+
+// text menu, depends on who is using it
 public class ConsoleUI {
 
     private final Scanner scanner = new Scanner(System.in);
@@ -35,8 +32,9 @@ public class ConsoleUI {
         this.coordinator = new RescueCoordinator("C-01", "Rescue Coordinator", manager);
     }
 
-    // ===================== main menus =====================
 
+
+    //Main Menu
     public void run() {
         System.out.println("==============================================");
         System.out.println("  URBAN WILDLIFE RESCUE COORDINATION SYSTEM");
@@ -50,7 +48,7 @@ public class ConsoleUI {
                 System.out.println("  2. Rescue coordinator");
                 System.out.println("  3. Rescue team");
                 System.out.println("  0. Exit");
-                int choice = readInt("Choose an option: ");
+                int choice = readInt("Choose an option: "); // start screen: who is using the system?
                 switch (choice) {
                     case 1:
                         reporterMenu();
@@ -98,6 +96,8 @@ public class ConsoleUI {
             }
         }
     }
+
+
 
     private void coordinatorMenu() {
         boolean back = false;
@@ -155,6 +155,8 @@ public class ConsoleUI {
         }
     }
 
+
+
     private void rescueTeamMenu() {
         boolean back = false;
         while (!back) {
@@ -179,9 +181,12 @@ public class ConsoleUI {
         }
     }
 
-    // ===================== use cases =====================
 
-    /** Use case 1: Report incident (Reporter). */
+
+
+    //Use cases
+
+    // Use case 1: Report incident (Reporter)
     private void reportIncident() {
         System.out.println();
         System.out.println("--- Report incident ---");
@@ -223,7 +228,9 @@ public class ConsoleUI {
         }
     }
 
-    /** Use case 6: View incident (Reporter, Rescue coordinator, Rescue team). */
+
+
+    //Use case 6: View incident (Reporter, Rescue coordinator, Rescue team)
     private void viewIncident() {
         System.out.println();
         System.out.println("--- View incident ---");
@@ -234,7 +241,9 @@ public class ConsoleUI {
         }
     }
 
-    /** Use case 2: Assess incident priority (Rescue coordinator). */
+
+
+    //Use case 2: Assess incident priority (Rescue coordinator)
     private void assessIncidentPriority() {
         System.out.println();
         System.out.println("--- Assess incident priority ---");
@@ -252,7 +261,9 @@ public class ConsoleUI {
         }
     }
 
-    /** Use case 3: Search available teams (Rescue coordinator). */
+
+
+    // Use case 3: Search available teams (Rescue coordinator)
     private void searchAvailableTeams() {
         System.out.println();
         System.out.println("--- Search available teams ---");
@@ -270,7 +281,8 @@ public class ConsoleUI {
         printTeamTable(suitable);
     }
 
-    /** Use case 4: Assign rescue team (Rescue coordinator). */
+
+    //Use case 4: Assign rescue team (Rescue coordinator)
     private void assignRescueTeam() {
         System.out.println();
         System.out.println("--- Assign rescue team ---");
@@ -321,7 +333,9 @@ public class ConsoleUI {
         }
     }
 
-    /** Use case 5: Register rescue team (Rescue coordinator). */
+
+
+    //Use case 5: Register rescue team (Rescue coordinator)
     private void registerRescueTeam() {
         System.out.println();
         System.out.println("--- Register rescue team ---");
@@ -357,7 +371,9 @@ public class ConsoleUI {
         }
     }
 
-    /** Use case 7: Update incident status (Rescue coordinator, Rescue team). */
+
+
+    // Use case 7: Update incident status (Rescue coordinator, Rescue team)
     private void updateIncidentStatus() {
         System.out.println();
         System.out.println("--- Update incident status ---");
@@ -380,6 +396,7 @@ public class ConsoleUI {
                 System.out.println("Please choose 0, 1 or 2.");
                 continue;
             }
+
             try {
                 manager.updateStatus(incident.getIncidentId(), newStatus);
                 System.out.println("Status updated: " + incident.getIncidentId() + " is now " + newStatus + ".");
@@ -399,7 +416,9 @@ public class ConsoleUI {
         }
     }
 
-    /** Use case 8: Generate rescue report (Rescue coordinator). */
+
+
+    // Use case 8: Generate rescue report (Rescue coordinator)
     private void generateRescueReport() {
         System.out.println();
         try {
@@ -413,8 +432,9 @@ public class ConsoleUI {
         }
     }
 
-    // ===================== concurrency demo =====================
 
+
+    // concurrency demo
     private void runConcurrencyDemo() {
         System.out.println();
         System.out.println("--- Concurrency demo ---");
@@ -441,6 +461,7 @@ public class ConsoleUI {
             System.out.println("Could not save: " + e.getMessage());
         }
 
+
         System.out.println();
         System.out.println("c) Searching teams for all pending incidents at the same time:");
         Map<String, List<RescueTeam>> results = demo.searchTeamsForPendingIncidents();
@@ -454,9 +475,11 @@ public class ConsoleUI {
         }
     }
 
-    // ===================== asking for incidents =====================
 
-    /** Asks for an incident ID until one is found. Returns null if the user cancels (empty input). */
+
+    // Asking for incidents
+
+    // Asks for an incident ID until one is found and Returns null if the user cancels
     private RescueIncident askForIncident(String prompt) {
         while (true) {
             String id = readLine(prompt + " (press Enter to cancel): ");
@@ -471,7 +494,9 @@ public class ConsoleUI {
         }
     }
 
-    /** Shows the incidents waiting for a team and asks the user to choose one. */
+
+
+    //Shows the incidents waiting for a team and asks the user to choose one
     private RescueIncident askForPendingIncident() {
         List<RescueIncident> pending = manager.getPendingAssignmentIncidents();
         if (pending.isEmpty()) {
@@ -493,8 +518,8 @@ public class ConsoleUI {
         }
     }
 
-    // ===================== printing =====================
 
+  //Printing
     private void printIncidentTable(List<RescueIncident> list) {
         if (list.isEmpty()) {
             System.out.println("(no incidents)");
@@ -533,7 +558,9 @@ public class ConsoleUI {
         return text.length() <= max ? text : text.substring(0, max - 3) + "...";
     }
 
-    // ===================== reading input =====================
+
+
+    //Reading input
 
     private String readLine(String prompt) {
         System.out.print(prompt);
@@ -543,7 +570,9 @@ public class ConsoleUI {
         return scanner.nextLine().trim();
     }
 
-    /** Asks until the user types a whole number (input validation). */
+
+
+    // Asks until the user types a whole number (input validation)
     private int readInt(String prompt) {
         while (true) {
             String text = readLine(prompt);
@@ -555,7 +584,8 @@ public class ConsoleUI {
         }
     }
 
-    /** Asks until the user types y or n (input validation). */
+
+    // Asks until the user types y or n (input validation)
     private boolean readYesNo(String prompt) {
         while (true) {
             String text = readLine(prompt).toLowerCase();

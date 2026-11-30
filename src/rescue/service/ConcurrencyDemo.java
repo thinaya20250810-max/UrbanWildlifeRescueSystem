@@ -10,12 +10,8 @@ import rescue.exceptions.RescueException;
 import rescue.model.RescueIncident;
 import rescue.model.RescueTeam;
 
-/**
- * Demonstrates concurrent processing with threads (as required by the brief):
- *   a) processing multiple incoming rescue reports at the same time
- *   b) calculating incident priorities concurrently
- *   c) searching for suitable rescue teams for several pending incidents at once
- */
+
+// shows threads working at the same time
 public class ConcurrencyDemo {
 
     private final IncidentManager manager;
@@ -24,8 +20,8 @@ public class ConcurrencyDemo {
         this.manager = manager;
     }
 
-    // ---------- a) several reports processed at the same time ----------
 
+    // several reports processed at the same time
     public List<String> processMultipleReports() {
         String[][] sampleReports = {
                 {"bird", "injured", "Galle Road Colombo 03", "1", "true", "animal carrier", "0771110001"},
@@ -46,8 +42,8 @@ public class ConcurrencyDemo {
         return results;
     }
 
-    // ---------- b) priorities calculated concurrently ----------
 
+    //  priorities calculated concurrently
     public List<String> assessPrioritiesConcurrently() {
         List<String> results = Collections.synchronizedList(new ArrayList<String>());
         List<Thread> threads = new ArrayList<>();
@@ -60,8 +56,8 @@ public class ConcurrencyDemo {
         return results;
     }
 
-    // ---------- c) team searches for several pending incidents at once ----------
 
+    //Team searches for several pending incidents at once
     public Map<String, List<RescueTeam>> searchTeamsForPendingIncidents() {
         Map<String, List<RescueTeam>> results =
                 Collections.synchronizedMap(new TreeMap<String, List<RescueTeam>>());
@@ -85,9 +81,11 @@ public class ConcurrencyDemo {
         }
     }
 
-    // ===================== the threads =====================
 
-    /** Reports one incident. */
+
+    // The threads
+
+    // Reports one incidents
     private static class ReportTask extends Thread {
         private final IncidentManager manager;
         private final String[] d;
@@ -113,7 +111,9 @@ public class ConcurrencyDemo {
         }
     }
 
-    /** Recalculates the priority of one incident. */
+
+
+    // Recalculates the priority of one incident
     private static class PriorityTask extends Thread {
         private final IncidentManager manager;
         private final RescueIncident incident;
@@ -137,7 +137,9 @@ public class ConcurrencyDemo {
         }
     }
 
-    /** Searches suitable teams for one incident. */
+
+
+    // Searches suitable teams for one incident
     private static class SearchTask extends Thread {
         private final IncidentManager manager;
         private final RescueIncident incident;

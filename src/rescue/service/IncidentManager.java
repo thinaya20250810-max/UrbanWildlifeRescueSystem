@@ -20,20 +20,13 @@ import rescue.exceptions.TeamUnavailableException;
 import rescue.model.RescueIncident;
 import rescue.model.RescueTeam;
 
-/**
- * The main controller of the system. It keeps the lists of incidents and teams
- * and carries out the use cases (report, assess, search, assign, update, report).
- *
- * Methods that change data are "synchronized" so that several threads can use
- * the manager at the same time without damaging the data.
- * The two lists are CopyOnWriteArrayLists, which are safe to read while another
- * thread is adding to them.
- */
+
+// main controller: runs the use cases
 public class IncidentManager {
 
     private int nextIncidentNumber;
-    private final List<RescueIncident> incidents = new CopyOnWriteArrayList<>();  // 0..*
-    private final List<RescueTeam> teams = new CopyOnWriteArrayList<>();          // 0..*
+    private final List<RescueIncident> incidents = new CopyOnWriteArrayList<>();
+    private final List<RescueTeam> teams = new CopyOnWriteArrayList<>();
 
     private final PriorityCalculator priorityCalculator;
     private final TeamMatcher teamMatcher;
@@ -46,35 +39,31 @@ public class IncidentManager {
         this.nextIncidentNumber = 1;
     }
 
-    // ===================== Use case: Report incident =====================
+    //  Use case: Report incident
 
-    /**
-     * Gives the incident a unique ID, assesses its priority, records it as
-     * Pending Assignment and saves it. Returns the incident ID.
-     */
+    //Gives the incident a unique ID, assesses its priority, records it as Pending Assignment and saves it and  Returns the incident ID
     public synchronized String reportIncident(RescueIncident incident) throws RescueException {
         if (incident.getIncidentId() == null || incident.getIncidentId().isEmpty()) {
             incident.setIncidentId(generateUniqueId());
         } else if (incidentExists(incident.getIncidentId())) {
             throw new DuplicateIdException("The incident ID " + incident.getIncidentId() + " is already in use.");
         }
-        assessPriority(incident);                                  // included use case
+        assessPriority(incident); // included use case
         incident.setStatus(RescueIncident.PENDING_ASSIGNMENT);
         incidents.add(incident);
         saveData();
         return incident.getIncidentId();
     }
 
-    // ===================== Use case: Assess incident priority =====================
+    // Use case: Assess incident priority
 
-    /** Calculates the score and category and stores them on the incident. */
+    // Calculates the score and category and stores them on the incident
     public void assessPriority(RescueIncident incident) throws InvalidPriorityException {
         int score = priorityCalculator.calculatePriority(incident);
         incident.setPriority(score, priorityCalculator.getCategory(score));
     }
 
-    // ===================== Use case: View incident =====================
-
+    // Use case: View incident
     public RescueIncident findIncident(String incidentId) throws RecordNotFoundException {
         if (incidentId != null) {
             for (RescueIncident incident : incidents) {
@@ -97,8 +86,7 @@ public class IncidentManager {
         throw new RecordNotFoundException("No rescue team matches the ID '" + teamId + "'.");
     }
 
-    // ===================== Use case: Register rescue team =====================
-
+    //  Use case: Register rescue team
     public synchronized void registerTeam(RescueTeam team) throws RescueException {
         for (RescueTeam existing : teams) {
             if (existing.getTeamId().equalsIgnoreCase(team.getTeamId())) {
@@ -109,14 +97,13 @@ public class IncidentManager {
         saveData();
     }
 
-    // ===================== Use case: Search available teams =====================
+    //Use case: Search available teams
 
     public List<RescueTeam> searchAvailableTeams(RescueIncident incident) {
         return teamMatcher.findSuitableTeams(incident);
     }
 
-    // ===================== Use case: Assign rescue team =====================
-
+    //Use case: Assign rescue team
     public synchronized void assignTeam(String incidentId, String teamId) throws RescueException {
         RescueIncident incident = findIncident(incidentId);
         RescueTeam team = findTeam(teamId);
@@ -140,7 +127,7 @@ public class IncidentManager {
             }
         }
 
-        // keep both sides of the two-way association consistent
+        // keep both sides of the two way association consistent
         incident.setAssignedTeam(team);
         team.addIncident(incident);
         incident.setStatus(RescueIncident.ASSIGNED);
@@ -148,9 +135,10 @@ public class IncidentManager {
         saveData();
     }
 
-    // ===================== Use case: Update incident status =====================
+    //Use case: Update incident status
 
-    /** Allowed changes: Assigned -> In Progress -> Completed. */
+
+    // Allowed changes: Assigned -> In Progress -> Completed
     public synchronized void updateStatus(String incidentId, String newStatus) throws RescueException {
         RescueIncident incident = findIncident(incidentId);
         String requested = normaliseIncidentStatus(newStatus);
@@ -176,9 +164,8 @@ public class IncidentManager {
         saveData();
     }
 
-    // ===================== Use case: Generate rescue report =====================
-
-    /** Builds the report of completed and pending incidents, saves it and returns the text. */
+    //Use case: Generate rescue report
+    // Builds the report of completed and pending incidents, saves it and returns the text
     public synchronized String generateReport() throws RescueException {
         if (incidents.isEmpty()) {
             return "No incidents have been reported.";
@@ -223,9 +210,9 @@ public class IncidentManager {
         report.append("\n");
     }
 
-    // ===================== File handling =====================
+    //File handling
 
-    /** Loads teams and incidents from the CSV files and links them together. */
+    // Loads teams and incidents from the CSV files and links them together
     public synchronized void loadData() throws RescueException {
         List<RescueTeam> loadedTeams = fileManager.loadTeams();
         List<RescueIncident> loadedIncidents = fileManager.loadIncidents();
@@ -271,16 +258,18 @@ public class IncidentManager {
         fileManager.saveTeams(teams);
     }
 
-    // ===================== Lists =====================
 
-    /** All incidents, most urgent first (Critical before the rest, then by score). */
+    // Lists
+    //All incidents, most urgent first (Critical before the rest, then by score)
     public List<RescueIncident> getIncidentsByPriority() {
         List<RescueIncident> sorted = new ArrayList<>(incidents);
         Collections.sort(sorted, new PriorityOrder());
         return sorted;
     }
 
-    /** Incidents still waiting for a team, most urgent first. */
+
+
+    // Incidents still waiting for a team, most urgent first
     public List<RescueIncident> getPendingAssignmentIncidents() {
         List<RescueIncident> pending = new ArrayList<>();
         for (RescueIncident incident : getIncidentsByPriority()) {
@@ -299,8 +288,9 @@ public class IncidentManager {
         return new ArrayList<>(teams);
     }
 
-    // ===================== Private helpers =====================
 
+
+    // Private helpers
     private String generateUniqueId() {
         String id;
         do {
@@ -341,7 +331,9 @@ public class IncidentManager {
         return status;
     }
 
-    /** Sort order: category (Critical first), then higher score first, then ID. */
+
+
+    // Sort order: category (Critical first), then higher score first, then ID
     private static class PriorityOrder implements Comparator<RescueIncident> {
         @Override
         public int compare(RescueIncident a, RescueIncident b) {

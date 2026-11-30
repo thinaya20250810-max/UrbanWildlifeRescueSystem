@@ -1,6 +1,6 @@
 package rescue.model;
 
-/** A reptile (for example a snake, monitor lizard or turtle). */
+
 public class Reptile extends Animal {
 
     public Reptile() {

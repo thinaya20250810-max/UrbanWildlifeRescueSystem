@@ -1,6 +1,5 @@
 package rescue.model;
 
-/** A mammal (for example a dog, cat, squirrel or monkey). */
 public class Mammal extends Animal {
 
     public Mammal() {

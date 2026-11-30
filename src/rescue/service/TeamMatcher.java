@@ -8,13 +8,9 @@ import java.util.List;
 import rescue.model.RescueIncident;
 import rescue.model.RescueTeam;
 
-/**
- * Finds the rescue teams that are suitable for an incident.
- *
- * A team is suitable when it is Available, can handle the animal (category and
- * skill), owns ALL the equipment the incident needs, and is not at its maximum
- * workload. Suitable teams are ranked from best to worst.
- */
+//Finds the rescue teams ( available and can handle the animal and has equipemnts) that is suitable for an incident.
+
+
 public class TeamMatcher {
 
     private final List<RescueTeam> teams;   // association with 0..* RescueTeam
@@ -35,7 +31,7 @@ public class TeamMatcher {
             }
         }
 
-        // rank: highest score first, then team ID
+        // rank: highest score first and then then team ID
         Collections.sort(suitable, new Comparator<RescueTeam>() {
             @Override
             public int compare(RescueTeam a, RescueTeam b) {
@@ -49,12 +45,13 @@ public class TeamMatcher {
         return suitable;
     }
 
-    /** How suitable a team is: spare capacity, specialisation and equipment all add points. */
+
+    // How suitable a team is: spare capacity, specialisation and equipment
     public int scoreTeam(RescueTeam team, RescueIncident incident) {
         int score = 50;
         score += (team.getMaxIncidents() - team.getWorkload()) * 5;
         if (team.getAnimalCategories().size() == 1) {
-            score += 20;                                // a specialist team
+            score += 20;
         }
         score += team.getEquipment().size() * 2;
         return score;

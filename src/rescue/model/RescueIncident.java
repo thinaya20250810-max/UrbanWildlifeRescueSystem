@@ -16,7 +16,7 @@ import rescue.exceptions.MissingLocationException;
  */
 public class RescueIncident {
 
-    // Incident statuses
+    // the 4 statuses an incident can have
     public static final String PENDING_ASSIGNMENT = "Pending Assignment";
     public static final String ASSIGNED = "Assigned";
     public static final String IN_PROGRESS = "In Progress";
@@ -27,6 +27,7 @@ public class RescueIncident {
     private static final String[] VALID_CONDITIONS = {"injured", "trapped", "displaced", "abandoned"};
     private static final String[] VALID_STATUSES = {PENDING_ASSIGNMENT, ASSIGNED, IN_PROGRESS, COMPLETED};
 
+    // all fields are private (encapsulation)
     private String incidentId;
     private final String condition;
     private final String location;
@@ -40,7 +41,7 @@ public class RescueIncident {
 
     private final Animal animal;          // composition (1)
     private RescueTeam assignedTeam;      // association (0..1)
-    private String assignedTeamId = "";   // remembered while loading from the CSV file
+    private String assignedTeamId = "";
 
     /**
      * Creates a NEW incident (no ID yet, not assessed yet, status Pending Assignment).
@@ -87,7 +88,7 @@ public class RescueIncident {
         this.status = PENDING_ASSIGNMENT;
     }
 
-    /** Creates an incident that already exists (used when loading from the CSV file). */
+    // Creates an incident that already exists (used when loading from the CSV file)
     public RescueIncident(String incidentId, String animalType, String condition, String location,
                           int numberOfAnimals, boolean immediateDanger, String specialRequirements,
                           String reporterContact, int priorityScore, String priorityCategory,
@@ -102,8 +103,7 @@ public class RescueIncident {
         this.assignedTeamId = assignedTeamId == null ? "" : assignedTeamId.trim();
     }
 
-    // ----- helper methods -----
-
+    // helper methods
     private static Animal createAnimal(String animalType) throws InvalidAnimalTypeException {
         String type = animalType == null ? "" : animalType.trim().toLowerCase();
         if (type.equals("bird")) {
@@ -117,7 +117,7 @@ public class RescueIncident {
                 + "'. Use bird, mammal or reptile.");
     }
 
-    /** Removes commas and line breaks so the text is safe to store in a CSV file. */
+    //Removes commas and line breaks so the text is safe to store in a CSV file
     private static String clean(String text) {
         if (text == null) {
             return "";
@@ -143,7 +143,7 @@ public class RescueIncident {
         return false;
     }
 
-    // ----- getters and setters -----
+    // getters and setters
 
     public String getIncidentId() {
         return incidentId;
@@ -202,7 +202,8 @@ public class RescueIncident {
         this.status = status;
     }
 
-    /** True while the incident is not yet Completed. */
+
+    // True while the incident is not yet Completed
     public boolean isPending() {
         return !COMPLETED.equals(status);
     }
@@ -216,12 +217,13 @@ public class RescueIncident {
         this.assignedTeamId = (team == null) ? "" : team.getTeamId();
     }
 
-    /** The ID of the assigned team, or an empty text when no team is assigned. */
+    // The ID of the assigned team, or an empty text when no team is assigned
     public String getAssignedTeamId() {
         return (assignedTeam != null) ? assignedTeam.getTeamId() : assignedTeamId;
     }
 
-    /** The equipment items the reporter asked for (for example "climbing equipment"). */
+
+    //The equipment items the reporter asked for
     public List<String> getRequiredEquipment() {
         List<String> items = new ArrayList<>();
         if (!specialRequirements.equalsIgnoreCase("none")) {
@@ -235,7 +237,8 @@ public class RescueIncident {
         return items;
     }
 
-    /** A multi-line description of the incident (used when viewing an incident). */
+
+    // A multi-line description of the incident (used when viewing an incident)
     public String describe() {
         StringBuilder text = new StringBuilder();
         text.append(String.format("Incident ID          : %s%n", incidentId));

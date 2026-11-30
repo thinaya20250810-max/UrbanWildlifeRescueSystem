@@ -5,13 +5,6 @@ import java.util.List;
 
 import rescue.exceptions.InvalidTeamException;
 
-/**
- * A rescue team.
- *
- * AGGREGATION: a team has Equipment objects (equipment can exist without the team).
- * ASSOCIATION: a team is linked to 0..* incidents (two-way link with RescueIncident).
- * ENCAPSULATION: all attributes are private; lists are copied before they are returned.
- */
 public class RescueTeam {
 
     // Team statuses
@@ -28,10 +21,11 @@ public class RescueTeam {
     private String status;
     private final int maxIncidents;
 
-    private final List<Equipment> equipment;                               // aggregation (0..*)
+    private final List<Equipment> equipment;    // aggregation: team has equipment (0..*)
     private final List<RescueIncident> assignedIncidents = new ArrayList<>(); // association (0..*)
 
-    /** Creates a team. All the information is validated, so an invalid team can never exist. */
+
+    // Creates a team. All the information is validated, so an invalid team can never exist
     public RescueTeam(String teamId, List<String> teamMembers, List<String> animalCategories,
                       List<String> rescueSkills, List<Equipment> equipment,
                       String status, int maxIncidents) throws InvalidTeamException {
@@ -79,8 +73,9 @@ public class RescueTeam {
         this.maxIncidents = maxIncidents;
     }
 
-    // ----- helper methods -----
+    // helper method
 
+    // bird, mammal or reptile?
     public static boolean isValidCategory(String category) {
         for (String valid : VALID_CATEGORIES) {
             if (valid.equals(category)) {
@@ -90,7 +85,7 @@ public class RescueTeam {
         return false;
     }
 
-    /** Returns the correctly written status, or null when the text is not a valid status. */
+    // Returns the correctly written status, or null when the text is not a valid status
     public static String normaliseStatus(String status) {
         if (status == null) {
             return null;
@@ -106,19 +101,19 @@ public class RescueTeam {
         return null;
     }
 
-    // ----- behaviour -----
+    // behaviour
 
     public boolean isAvailable() {
         return AVAILABLE.equals(status);
     }
 
-    /** True when the team covers the animal's category and has the skill needed to handle it. */
+    // right category And right skill
     public boolean canHandle(Animal animal) {
         return animalCategories.contains(animal.getAnimalType())
                 && rescueSkills.contains(animal.getRequiredSkill());
     }
 
-    /** True when the team owns equipment with the given name. */
+    // True when the team owns equipment with the given name
     public boolean hasEquipment(String equipmentName) {
         for (Equipment item : equipment) {
             if (item.hasName(equipmentName)) {
@@ -138,17 +133,21 @@ public class RescueTeam {
         assignedIncidents.remove(incident);
     }
 
-    /** The number of incidents the team is currently working on. */
+
+    // The number of incidents the team is currently working on
     public int getWorkload() {
         return assignedIncidents.size();
     }
 
-    // ----- getters and setters -----
+
+
+    //  Getters and Setters
 
     public String getTeamId() {
         return teamId;
     }
 
+    // getters return copies (encapsulation)
     public List<String> getTeamMembers() {
         return new ArrayList<>(teamMembers);
     }
@@ -177,6 +176,8 @@ public class RescueTeam {
         return status;
     }
 
+
+    // only accepts a valid status
     public void setStatus(String status) {
         String normalised = normaliseStatus(status);
         if (normalised == null) {

@@ -1,6 +1,7 @@
 package rescue.model;
 
-/** A bird. Birds are fragile, so they have the highest urgency weight. */
+//Birds have the highest urgency weight
+
 public class Bird extends Animal {
 
     public Bird() {
