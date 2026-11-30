@@ -7,7 +7,9 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import rescue.exceptions.DuplicateIdException;
 import rescue.exceptions.FileOperationException;
@@ -23,6 +25,7 @@ import rescue.exceptions.TeamUnavailableException;
 import rescue.model.Equipment;
 import rescue.model.RescueIncident;
 import rescue.model.RescueTeam;
+import rescue.service.ConcurrencyDemo;
 import rescue.service.FileManager;
 import rescue.service.IncidentManager;
 import rescue.service.PriorityCalculator;
@@ -96,6 +99,10 @@ public class SystemTests {
         testDuplicateIdInCsv();
         testMissingFiles();
         testUnreadableFile();
+
+        section("Concurrency (threads)");
+        testConcurrentReports();
+        testConcurrentPriorities();
 
         System.out.println();
         System.out.println("=======================================");
@@ -360,6 +367,52 @@ public class SystemTests {
                 () -> manager.loadData());
     }
 
+    private static void testConcurrentReports() throws Exception {
+        final IncidentManager manager = newManager(newDir());
+        List<Thread> threads = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            Thread t = new Thread(() -> {
+                try {
+                    manager.reportIncident(birdIncident("none"));
+                } catch (Exception e) {
+                    System.out.println("   thread error: " + e.getMessage());
+                }
+            });
+            threads.add(t);
+            t.start();
+        }
+        for (Thread t : threads) {
+            t.join();
+        }
+        Set<String> ids = new HashSet<>();
+        for (RescueIncident incident : manager.getAllIncidents()) {
+            ids.add(incident.getIncidentId());
+        }
+        check("T34 20 reports sent at the same time are all recorded with 20 different IDs",
+                manager.getAllIncidents().size() == 20 && ids.size() == 20);
+    }
+
+    private static void testConcurrentPriorities() throws Exception {
+        IncidentManager manager = newManager(newDir());
+        String[] types = {"bird", "mammal", "reptile"};
+        String[] conditions = {"injured", "trapped", "displaced", "abandoned"};
+        for (int i = 0; i < 12; i++) {
+            manager.reportIncident(new RescueIncident(types[i % 3], conditions[i % 4], "Main Road " + i,
+                    (i % 5) + 1, i % 2 == 0, "none", "077"));
+        }
+        PriorityCalculator calculator = new PriorityCalculator();
+        List<Integer> expected = new ArrayList<>();
+        for (RescueIncident incident : manager.getAllIncidents()) {
+            expected.add(calculator.calculatePriority(incident));
+        }
+        new ConcurrencyDemo(manager).assessPrioritiesConcurrently();
+        boolean same = true;
+        int index = 0;
+        for (RescueIncident incident : manager.getAllIncidents()) {
+            same = same && incident.getPriorityScore() == expected.get(index++);
+        }
+        check("T35 Priorities calculated concurrently give the same scores as one at a time", same);
+    }
     // ===================== helpers =====================
 
     private static RescueIncident birdIncident(String special) throws Exception {
